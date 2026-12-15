@@ -1,6 +1,6 @@
 ---
 name: flow-studio
-description: Gera vídeos (Veo 3.1 / Omni 1.1) e imagens (Nano Banana 2.1 / Pro / Lite) no Google Flow usando uma Fila Central Única compartilhada entre múltiplos projetos, com suporte a Ingredientes (ING), Frames Inicial/Final (IN/OUT), modo invisível off-screen, comandos de visibilidade (/showbrowser, /hidebrowser, /loginbrowser) e protocolo completo de Auto-Healing.
+description: Gera vídeos (Veo 3.1 / Omni 1.2) e imagens (Nano Banana 3 / 2.1 / Pro / Lite) no Google Flow usando uma Fila Central Única compartilhada entre múltiplos projetos, com suporte a Ingredientes (ING), Frames Inicial/Final (IN/OUT), Virtual Desktop stealth (Patchright), comandos de visibilidade (/showbrowser, /hidebrowser, /loginbrowser) e protocolo completo de Auto-Healing.
 ---
 
 # Flow Studio (MCP + Fila Central Única + Auto-Healing)
@@ -25,8 +25,8 @@ Se o usuário pedir para instalar ou configurar o projeto pela primeira vez:
   - `tipo` (str): `"video"` ou `"imagem"`.
   - `output_path` (str): Caminho completo do arquivo (`.mp4` / `.png`) ou pasta de destino.
   - `modelo` (str):
-    - Vídeo: `"lower_priority"` (`Veo 3.1 - Lite [Lower Priority]`), `"lite"` (`Veo 3.1 - Lite`), `"fast"` (`Veo 3.1 - Fast`), `"quality"` (`Veo 3.1 - Quality`), `"omni"` (`Omni 1.1 Flash`).
-    - Imagem: `"2.1"` (`Nano Banana 2.1`), `"pro"` (`Nano Banana Pro`), `"lite"` (`Nano Banana 2 Lite`).
+    - Vídeo: `"lower_priority"` (`Veo 3.1 - Lite [Lower Priority]`), `"lite"` (`Veo 3.1 - Lite`), `"fast"` (`Veo 3.1 - Fast`), `"quality"` (`Veo 3.1 - Quality`), `"omni"` (`Omni 1.2 Flash`).
+    - Imagem: `"3"` (`Nano Banana 3`), `"2.1"` (`Nano Banana 2.1`), `"pro"` (`Nano Banana Pro`), `"lite"` (`Nano Banana 2 Lite`).
   - `proporcao` (str): `"16:9"`, `"9:16"`, `"4:3"`, `"1:1"`, `"3:4"`.
   - `duracao` (str): `"4s"`, `"6s"`, `"8s"`, `"10s"` (apenas vídeo).
   - `resolucao` (str): `"720p"`, `"360p"` (apenas vídeo).
@@ -56,18 +56,21 @@ Verifique as 4 causas clássicas de mudança no Flow:
 1. **Mudança de Seletor de Botão / Menu (`selectors.json` -> `selectors`)**:
    - Compare os seletores atuais em `selectors.json` com a lista `dom_snapshot.buttons` e `dom_snapshot.editors` retornada por `flow_diagnose`.
    - Exemplo: se o botão de disparar geração mudou de `[aria-label="Start generation"]` para outro `aria-label` ou ícone, atualize `start_generation_btn`.
-   - **Importante**: Ao trocar de modo (`Image`/`Video` ou `Ingredients`/`Frames`), sempre limpe os chips de ingredientes anteriores (`limpar_barra_prompt`) antes de abrir o menu de configurações, pois ingredientes presos na barra travam a troca de aba no Flow.
+   - **Importante (UI Dez/2026 — Agent vs Model + Aspect Ratio Dropdown)**:
+     - O Flow lançou o modo **Flow Agent** (`<flow-agent-panel>` e `<flow-agent-mode-switch>`), que oculta o `[aria-label="Settings trigger"]` (`hidden=""`). O método `garantir_modo_modelo(page)` fecha o painel lateral e desliga o switch do Agent automaticamente antes de configurar qualquer geração.
+     - Na Home do Flow (`https://flow.google.com/`), o botão `New project` fica dentro da aba **`Projects`** (`projects_tab`).
+     - No modo **Image**, a proporção fica dentro de um dropdown próprio (`button.aspect-ratio-menu-trigger`) separado do dropdown de modelo (`button[aria-label="Select model family"]`).
+     - Sempre limpe os chips de ingredientes anteriores (`limpar_barra_prompt`) antes de abrir o menu de configurações.
 2. **Mudança de ID de RPC `batchexecute` (`selectors.json` -> `rpc_ids`)**:
    - Atualmente o Flow usa:
-     - `YhhmEf` (Text-to-Video e Ingredients-to-Video)
-     - `eb1hJf` (Frames IN/OUT Image-to-Video)
-     - `ogiZ0b` (Geração de Imagem)
+     - `YhhmEf`, `eb1hJf`, `Z9cAtf`, `iFxMud` (Video generation / dispatch)
+     - `Z9cAtf`, `ogiZ0b`, `iFxMud` (Image generation)
      - `jwpduf` (Polling de status de renderização)
    - Olhe `recent_network_rpcs` no retorno de `flow_diagnose` para ver quais `rpcids=...` o navegador disparou quando o botão de gerar foi clicado. Se surgiu um novo código de 6 caracteres, adicione-o em `selectors.json -> rpc_ids`.
 3. **Regras Anti-Bloqueio reCAPTCHA Enterprise (NUNCA violar!)**:
    - **NUNCA** dispare geração de vídeo/imagem via `fetch()` puro dentro de `page.evaluate` chamando `grecaptcha.enterprise.execute` manualmente — o Google bloqueia com `PUBLIC_ERROR_UNUSUAL_ACTIVITY` (`400`/`403`) por falta de telemetria comportamental de UI.
    - **SEMPRE** preencha o prompt no editor `.ProseMirror` via Playwright e clique fisicamente no botão de gerar (`gen_btn.click()`) interceptando a resposta de rede com `page.expect_response(...)`.
-   - **NUNCA** use `--headless` nem minimize a janela (`windowState: "minimized"`). Mantenha sempre `windowState: "normal"` posicionada fora da tela (`left: -2400, top: 0`).
+   - **NUNCA** use `--headless` nem minimize a janela (`windowState: "minimized"`) nem use `screenX` negativo. Mantenha sempre `windowState: "normal"` em coordenada válida (`X=100, Y=80`) no Virtual Desktop secundário (`pyvda`) ou em segundo plano (`HWND_BOTTOM`) sem ícone na Taskbar.
 4. **Multi-Conta Google (`WIZ_global_data.Im6cmf`) e Download de Mídia**:
    - Quando o usuário tem mais de uma conta Google logada, a URL base muda para `/u/1/_/AiSandboxAngularFrontend`. Sempre extraia `window.WIZ_global_data.Im6cmf` em `obter_parametros_pagina`.
    - Os vídeos nos cards `<flow-video-tile>` só injetam a tag `<video src="...">` quando recebem `hover(force=True)`. Além disso, as URLs podem vir de `flow-content.google` ou `flow.google.com/asb/...`. Sempre baixe usando `await page.context.request.get(url)` para incluir os cookies autenticados da sessão.

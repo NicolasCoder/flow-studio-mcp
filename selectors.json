@@ -2,32 +2,41 @@
   "rpc_ids": {
     "video_generate": [
       "YhhmEf",
-      "eb1hJf"
+      "eb1hJf",
+      "Z9cAtf",
+      "iFxMud"
     ],
     "image_generate": [
-      "ogiZ0b"
+      "Z9cAtf",
+      "ogiZ0b",
+      "iFxMud"
     ],
     "status_poll": "jwpduf"
   },
   "selectors": {
+    "projects_tab": "button:has-text(\"Projects\"), button:has-text(\"Projetos\"), [role=\"tab\"]:has-text(\"Projects\"), [role=\"tab\"]:has-text(\"Projetos\")",
     "new_project_btn": "button:has-text(\"New project\"), button:has-text(\"Novo projeto\"), a:has-text(\"New project\"), a:has-text(\"Novo projeto\")",
-    "prompt_editor": ".ProseMirror",
+    "agent_panel_close": "flow-agent-panel button[aria-label=\"Close\"], flow-agent-panel button[aria-label=\"Fechar\"], flow-agent-panel button:has-text(\"right_panel_close\")",
+    "agent_mode_switch": "flow-agent-mode-switch button, button[aria-label=\"Flow Agent\"]",
+    "credit_banner_dismiss": "flow-credit-banner button[aria-label=\"Dismiss credit banner\"], flow-credit-banner button[aria-label*=\"Dismiss\" i], flow-credit-banner button[aria-label*=\"Fechar\" i], flow-credit-banner button:has-text(\"close\")",
+    "prompt_editor": ".ProseMirror:visible",
     "clear_prompt_btn": "button[aria-label=\"Clear prompt\"], button[aria-label=\"Limpar prompt\"]",
     "image_ingredient_chip": "button[aria-label=\"Image ingredient\"]",
-    "settings_trigger": "[aria-label=\"Settings trigger\"], [aria-label*=\"Configura\"], button:has-text(\"crop_\")",
+    "settings_trigger": "[aria-label=\"Settings trigger\"]:visible, button.settings-trigger-button:visible, [aria-label*=\"Configura\"]:visible, button:has-text(\"crop_\"):visible",
     "tab_image": ".cdk-overlay-container button:has-text(\"Image\"), .cdk-overlay-container button:has-text(\"Imagem\")",
     "tab_video": ".cdk-overlay-container button:has-text(\"Video\"), .cdk-overlay-container button:has-text(\"Vídeo\")",
     "submode_frames": ".cdk-overlay-container button:has-text(\"Frames\"), .cdk-overlay-container button:has-text(\"Quadros\")",
     "submode_ingredients": ".cdk-overlay-container button:has-text(\"Ingredients\"), .cdk-overlay-container button:has-text(\"Ingredientes\")",
-    "model_dropdown": ".cdk-overlay-container button:has-text(\"arrow_drop_down\")",
+    "aspect_ratio_dropdown": ".cdk-overlay-container button.aspect-ratio-menu-trigger, .cdk-overlay-container button[aria-label^=\"Aspect ratio\"], .cdk-overlay-container button[aria-label*=\"Propor\"]",
+    "model_dropdown": ".cdk-overlay-container button[aria-label=\"Select model family\"], .cdk-overlay-container button[aria-label*=\"model\" i], .cdk-overlay-container button:has-text(\"arrow_drop_down\"):not(.aspect-ratio-menu-trigger)",
     "model_options": ".cdk-overlay-container [role=\"menuitem\"], .cdk-overlay-container button",
-    "slot_start_frame": "button:text-is(\"Start\"), button:has-text(\"Start\")",
-    "slot_end_frame": "button:text-is(\"End\"), button:has-text(\"End\")",
+    "slot_start_frame": "button:text-is(\"Start\"):visible, button:text-is(\"Início\"):visible",
+    "slot_end_frame": "button:text-is(\"End\"):visible, button:text-is(\"Fim\"):visible",
     "swap_frames_btn": "button[aria-label=\"Swap first and last frames\"]",
-    "slot_ingredients": "[aria-label=\"Add ingredients to the prompt box\"]",
+    "slot_ingredients": "[aria-label=\"Add ingredients to the prompt box\"]:visible",
     "upload_media_btn": ".cdk-overlay-container button:has-text(\"Upload media\"), .cdk-overlay-container button:has-text(\"Upload\"), .cdk-overlay-container [role=\"menuitem\"]:has-text(\"Upload\")",
-    "start_generation_btn": "[aria-label=\"Start generation\"], [aria-label=\"Iniciar geração\"], button:has(mat-icon:text(\"arrow_forward\"))",
-    "image_tile_img": "flow-image-tile img, img[src*=\"flow-content.google/image/\"]",
+    "start_generation_btn": "[aria-label=\"Start generation\"]:visible, [aria-label=\"Iniciar geração\"]:visible, button:has(mat-icon:text(\"arrow_forward\")):visible",
+    "image_tile_img": "flow-image-tile img, img[src*=\"flow-content.google/image/\"], img[src*=\"lh3.googleusercontent.com/asb/\"], img[src*=\"flow.google.com/asb/\"]",
     "video_tile": "flow-video-tile",
     "detail_add_to_prompt_btn": ".cdk-overlay-container button.detail-add-to-prompt-btn, .cdk-overlay-container button:has-text(\"Add to prompt\"), .cdk-overlay-container button:has-text(\"Adicionar ao prompt\")"
   },
@@ -42,11 +51,16 @@
     "veo_fast": "Veo 3.1 - Fast",
     "quality": "Veo 3.1 - Quality",
     "veo_quality": "Veo 3.1 - Quality",
-    "omni": "Omni 1.1 Flash",
-    "flash": "Omni 1.1 Flash",
-    "abra_t2v_8s": "Omni 1.1 Flash"
+    "omni": "Omni 1.2 Flash",
+    "flash": "Omni 1.2 Flash",
+    "omni_1.2": "Omni 1.2 Flash",
+    "omni_1.1": "Omni 1.1 Flash",
+    "abra_t2v_8s": "Omni 1.2 Flash"
   },
   "image_models": {
+    "3": "Nano Banana 3",
+    "3.0": "Nano Banana 3",
+    "nano_3": "Nano Banana 3",
     "2.1": "Nano Banana 2.1",
     "nano_2.1": "Nano Banana 2.1",
     "pro": "Nano Banana Pro",

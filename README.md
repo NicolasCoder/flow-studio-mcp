@@ -14,14 +14,16 @@
 
 ## 🌟 Sobre o Projeto
 
-O **Flow Studio MCP** permite que qualquer agente de Inteligência Artificial (ou você mesmo, através de um popup estilo **Apple Control Center** na bandeja do sistema) gere vídeos (**Veo 3.1 Lite / Lower Priority / Fast / Quality / Omni 1.1 Flash**) e imagens (**Nano Banana 2.1 / Pro / Lite**) diretamente na sua conta do Google Flow — **100% em segundo plano (invisível e sem ícone na barra de tarefas)** e com máxima pontuação de confiança no Google reCAPTCHA Enterprise.
+O **Flow Studio MCP** permite que qualquer agente de Inteligência Artificial (ou você mesmo, através de um popup estilo **Apple Control Center** na bandeja do sistema) gere vídeos (**Veo 3.1 Lite / Lower Priority / Fast / Quality / Omni 1.2 Flash**) e imagens (**Nano Banana 3 / 2.1 / Pro / Lite**) diretamente na sua conta do Google Flow — **100% em segundo plano (Virtual Desktop / segundo plano em coordenada válida + zero ícone na barra de tarefas)** com motor **Patchright** e máxima pontuação de confiança no Google reCAPTCHA Enterprise.
 
 ### ✨ Principais Diferenciais
 
 - **⚡ Fila Central Única Multi-Projeto (`porta 9334`)**:
   Trabalhando em 2 ou 3 projetos diferentes ao mesmo tempo? Todos os seus agentes MCP enviam os pedidos para um único **Daemon Central (`flow_queue_daemon.py`)** com fila de prioridade persistente (SQLite). Cada vídeo ou imagem gerada é salva automaticamente na pasta exata do projeto que fez o pedido.
-- **👻 Modo 100% Invisível (`Off-Screen` + Zero Ícone na Taskbar)**:
-  Usa o **Google Chrome oficial** instalado na sua máquina em um perfil exclusivo (`C:\flow-mcp-profile` ou `~/.flow-studio-profile` na porta `9333`), **sem nunca fechar ou tocar no seu Chrome pessoal**. Após o login inicial, tanto a janela quanto o ícone da barra de tarefas ficam invisíveis (`ITaskbarList::DeleteTab`), operando fora da tela (`X = -2400, Y = 0`) sem perder pontuação no reCAPTCHA Enterprise.
+- **👻 Modo 100% Invisível (`Virtual Desktop` + Coordenada Válida + Zero Ícone na Taskbar)**:
+  Usa o **Google Chrome oficial** instalado na sua máquina via **Patchright** em um perfil exclusivo (`C:\flow-mcp-profile` ou `~/.flow-studio-profile` na porta `9333`), **sem nunca fechar ou tocar no seu Chrome pessoal**. Após o login inicial, a janela é movida para um **Virtual Desktop secundário** no Windows (`pyvda`) em coordenada válida (`X = 100, Y = 80`) com ícone oculto da barra de tarefas (`ITaskbarList::DeleteTab`), mantendo pontuação máxima no reCAPTCHA Enterprise.
+- **🤖 Auto-Switch Agent → Model (UI Google Flow Dez/2026)**:
+  Detecta automaticamente quando o Google Flow abre no novo modo **Flow Agent** (`<flow-agent-panel>` ou `<flow-agent-mode-switch>`), alternando para o modo direto **MODEL** antes de configurar modelo, proporção, duração e frames. Também navega pela aba `Projects` na nova Home do Flow ao criar novos projetos.
 - **🍏 System Tray Flyout (Estilo Apple Control Center / Glassmorphism)**:
   Um ícone inteligente fica ao lado do relógio do sistema mostrando o status em tempo real (**Verde** = Pronto, **Âmbar** = Renderizando, **Vermelho** = Aguardando Login). Ao clicar nele, abre-se um popup flutuante com cantos arredondados nativos para:
   - Acompanhar toda a fila dos seus MCPs ao vivo e **definir qual projeto tem prioridade máxima**;
@@ -73,17 +75,18 @@ Para abrir o ícone na bandeja do sistema (System Tray Flyout), basta dar dois c
 | `"lite"` | `Veo 3.1 - Lite` | Rápido e leve em prioridade normal |
 | `"fast"` | `Veo 3.1 - Fast` | Geração rápida com alta fidelidade de movimento |
 | `"quality"` | `Veo 3.1 - Quality` | Qualidade máxima cinematográfica |
-| `"omni"` | `Omni 1.1 Flash` | Modelo alternativo ultrarrápido |
+| `"omni"` | `Omni 1.2 Flash` | Modelo alternativo ultrarrápido |
 
 ### 🖼️ Modelos de Imagem (`tipo="imagem"`)
 | Alias no MCP / Painel | Nome no Google Flow | Indicação |
 | :--- | :--- | :--- |
+| `"3"` | `Nano Banana 3` | Geração mais recente de imagem |
 | `"2.1"` | `Nano Banana 2.1` | **Padrão** — Excelente qualidade e consistência |
 | `"pro"` | `Nano Banana Pro` | Máximo detalhamento fotográfico |
 | `"lite"` | `Nano Banana 2 Lite` | Geração instantânea |
 
 ### ⚙️ Parâmetros Avançados (`flow_generate` & `flow_generate_batch`)
-- **Proporções (`proporcao`)**: `"16:9"`, `"9:16"`, `"4:3"`, `"1:1"`, `"3:4"`
+- **Proporções (`proporcao`)**: `"16:9"`, `"9:16"`, `"4:3"`, `"1:1"`, `"3:4"` (e formatos extras no seletor de imagem como `"4:5"`, `"2:3"`, `"3:2"`, `"21:9"`)
 - **Durações de Vídeo (`duracao`)**: `"4s"`, `"6s"`, `"8s"`, `"10s"`
 - **Resoluções de Vídeo (`resolucao`)**: `"720p"`, `"360p"`
 - **Ingredientes (`ingredientes`)**: Lista de imagens locais (`["personagem.png", "objeto.png"]`) anexadas ao prompt para manter consistência de personagens, produtos ou cenários.
@@ -129,10 +132,10 @@ flow-studio-mcp/
 ├── setup_mcp.py               # Instalador universal (Antigravity, Claude Code, Cursor, etc.)
 ├── flow_mcp_server.py         # Servidor FastMCP com ferramentas de geração, fila e Auto-Healing
 ├── flow_queue_daemon.py       # Daemon HTTP (porta 9334) de fila única com prioridade por projeto
-├── flowapi.py                 # Motor Playwright (porta 9333) + Modo Invisível & Ocultação Taskbar
+├── flowapi.py                 # Motor Patchright (porta 9333) + Virtual Desktop & Auto-Switch Agent->Model
 ├── selectors.json             # Seletores CSS, RPC IDs e Modelos (Hot-Reload para Auto-Healing)
 ├── config.json                # Configurações padrão de geração
-├── requirements.txt           # Dependências Python (playwright, aiohttp, mcp, pystray, pillow, pywebview)
+├── requirements.txt           # Dependências Python (patchright, aiohttp, mcp, pystray, pillow, pywebview, pyvda)
 ├── CLAUDE.md                  # Instruções nativas para o Claude Code
 ├── AGENTS.md                  # Instruções nativas para OpenAI Codex / GPT / Cursor
 └── .agents/

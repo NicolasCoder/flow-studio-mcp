@@ -9,7 +9,9 @@ import uuid
 from collections import deque
 from datetime import datetime
 from aiohttp import web
-from playwright.async_api import async_playwright
+from patchright.async_api import async_playwright
+
+AUTOMATION_ENGINE = "patchright"
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 if BASE_DIR not in sys.path:
@@ -129,10 +131,10 @@ class FlowCentralDaemon:
         self.playwright = None
         self.browser = None
         self.page = None
-        self.invisivel = True
+        self.config_padrao = flowapi.carregar_config()
+        self.invisivel = bool(self.config_padrao.get("modo_invisivel", True))
         self.active_job_id = None
         self.last_config_signature = None
-        self.config_padrao = flowapi.carregar_config()
         self.recent_rpcs = deque(maxlen=40)
         self._attached_pages = set()
 
@@ -530,6 +532,8 @@ async def handle_health(request: web.Request):
         "login_completed_marker": flowapi.ja_fez_login_inicial(),
         "browser_connected": browser_connected,
         "browser_hidden": daemon.invisivel,
+        "automation_engine": AUTOMATION_ENGINE,
+        "window_mode": daemon.config_padrao.get("modo_janela", "virtual_desktop"),
         "queue_size": daemon.queue.qsize(),
         "active_job_id": daemon.active_job_id,
         "codebase_dir": BASE_DIR,
@@ -704,7 +708,7 @@ async def handle_browser_visibility(request: web.Request):
                 "visible": False,
                 "logged_in": logado,
                 "url": page.url,
-                "message": "Navegador movido para fora da tela (X=-2400, Y=0) em modo invisivel.",
+                "message": "Navegador mantido em area valida (X=100, Y=80) em segundo plano (sem screenX negativo).",
             })
         elif action == "new_project":
             page, params, logado = await daemon.ensure_browser_and_page(ensure_project=False)
@@ -731,6 +735,7 @@ async def handle_diagnose(request: web.Request):
         page, params, logado = await daemon.ensure_browser_and_page(ensure_project=False)
         if open_settings:
             try:
+                await flowapi.garantir_modo_modelo(page)
                 sels = flowapi.carregar_seletores()["selectors"]
                 btn = page.locator(sels["settings_trigger"]).first
                 if await btn.count() > 0:

@@ -107,9 +107,9 @@ async def flow_generate(
         output_path: Caminho completo do arquivo de saida (ex: "C:/projeto/cena1.mp4") ou pasta de destino.
         modelo:
             - Para video: "lower_priority" (Veo 3.1 - Lite [Lower Priority]), "lite" (Veo 3.1 - Lite),
-              "fast" (Veo 3.1 - Fast), "quality" (Veo 3.1 - Quality), "omni" (Omni 1.1 Flash).
-            - Para imagem: "2.1" (Nano Banana 2.1), "pro" (Nano Banana Pro), "lite" (Nano Banana 2 Lite).
-        proporcao: "16:9", "9:16", "4:3", "1:1" ou "3:4".
+              "fast" (Veo 3.1 - Fast), "quality" (Veo 3.1 - Quality), "omni" (Omni 1.2 Flash).
+            - Para imagem: "3" (Nano Banana 3), "2.1" (Nano Banana 2.1), "pro" (Nano Banana Pro), "lite" (Nano Banana 2 Lite).
+        proporcao: "16:9", "9:16", "4:3", "1:1", "3:4" (ou formatos extras no modo imagem como "4:5", "2:3", "3:2", "21:9").
         duracao: "4s", "6s", "8s" ou "10s" (aplicavel para video).
         resolucao: "720p" ou "360p" (aplicavel para video).
         quantidade: "x1", "x2", "x3" ou "x4".
@@ -217,8 +217,8 @@ async def flow_show_browser() -> Dict[str, Any]:
 @mcp.tool()
 async def flow_hide_browser() -> Dict[str, Any]:
     """
-    Esconde imediatamente a janela do Google Chrome do Flow para fora da tela (X=-2400, Y=0),
-    mantendo a automacao rodando 100% invisivel sem interromper nenhuma geracao (/hidebrowser).
+    Move a janela do Google Chrome do Flow para segundo plano mantendo coordenada valida (X=100, Y=80)
+    e oculta o icone da barra de tarefas (/hidebrowser).
     """
     return await daemon_request("POST", "/browser/hide", timeout_sec=30.0)
 

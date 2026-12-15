@@ -17,4 +17,7 @@ diagnostics/
 *.webp
 *.db
 *.log
+*.bak
+*.bak*
+*.patch
 

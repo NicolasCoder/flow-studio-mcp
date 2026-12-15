@@ -21,9 +21,9 @@ PYTHON_EXE = sys.executable
 
 
 def ensure_dependencies():
-    print("[1/4] Verificando dependencias Python (playwright, aiohttp, mcp, pystray, pillow, pywebview)...")
+    print("[1/4] Verificando dependencias Python (patchright, aiohttp, mcp, pystray, pillow, pywebview)...")
     missing = []
-    for mod in ("playwright", "aiohttp", "mcp", "pystray", "PIL", "webview"):
+    for mod in ("patchright", "aiohttp", "mcp", "pystray", "PIL", "webview"):
         try:
             __import__(mod)
         except ImportError:

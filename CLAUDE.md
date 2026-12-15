@@ -1,6 +1,6 @@
 # CLAUDE.md — Flow Studio MCP (Instruções para Claude Code / Agentes de IA)
 
-Este repositório contém o **Flow Studio MCP**, um servidor MCP + Daemon de Fila Central Única para geração automatizada de vídeos (**Veo 3.1 / Omni 1.1**) e imagens (**Nano Banana 2.1 / Pro / Lite**) no **Google Flow** (`https://flow.google.com/`), operando 100% invisível fora da tela (off-screen) e com capacidade de **Auto-Healing (Auto-Reparo)**.
+Este repositório contém o **Flow Studio MCP**, um servidor MCP + Daemon de Fila Central Única para geração automatizada de vídeos (**Veo 3.1 / Omni 1.2**) e imagens (**Nano Banana 3 / 2.1 / Pro / Lite**) no **Google Flow** (`https://flow.google.com/`), operando 100% em segundo plano (Virtual Desktop em coordenada válida + Patchright stealth) e com capacidade de **Auto-Healing (Auto-Reparo)**.
 
 ## 1. Como Configurar / Instalar para o Usuário
 
@@ -9,7 +9,7 @@ Se o usuário acabou de clonar este repositório e pediu para você configurar t
    ```bash
    python setup_mcp.py
    ```
-   Isso instalará as dependências (`playwright`, `aiohttp`, `mcp`), detectará o Google Chrome do sistema e criará/atualizará os arquivos `.mcp.json`, `~/.claude.json`, `~/.cursor/mcp.json` e `~/.gemini/config/mcp_config.json` com os caminhos exatos da máquina do usuário.
+   Isso instalará as dependências (`patchright`, `aiohttp`, `mcp`, `pystray`, `pillow`, `pywebview`, `pyvda`), detectará o Google Chrome do sistema e criará/atualizará os arquivos `.mcp.json`, `~/.claude.json`, `~/.cursor/mcp.json` e `~/.gemini/config/mcp_config.json` com os caminhos exatos da máquina do usuário.
 2. Abra o navegador isolado para o primeiro login do usuário chamando a ferramenta MCP `flow_login_browser` (ou executando `python -c "import asyncio, flow_mcp_server; print(asyncio.run(flow_mcp_server.flow_login_browser()))"`).
 3. Peça ao usuário para fazer login na conta Google na janela que se abriu. Assim que ele confirmar, chame `flow_hide_browser` para esconder a janela fora da tela (`X = -2400, Y = 0`).
 
@@ -17,8 +17,8 @@ Se o usuário acabou de clonar este repositório e pediu para você configurar t
 
 - **`flow_mcp_server.py`**: Servidor MCP (`FastMCP("flow-studio")`) com as ferramentas `flow_generate`, `flow_generate_batch`, `flow_queue_status`, `flow_login_browser`, `flow_show_browser`, `flow_hide_browser`, `flow_new_project`, `flow_diagnose`, `flow_update_selectors` e `flow_reload_daemon`.
 - **`flow_queue_daemon.py`**: Serviço HTTP local (`http://127.0.0.1:9334`) que mantém **uma única fila global** (`asyncio.Queue` + SQLite `flow_queue.db`). Se o usuário estiver com vários projetos abertos simultaneamente, todas as instâncias MCP enviam os trabalhos para a porta `9334` sem colisão.
-- **`flowapi.py`**: Motor Playwright que controla o Google Chrome isolado na porta `9333` (`~/.flow-studio-profile` ou `C:\flow-mcp-profile`).
-- **`selectors.json`**: Arquivo JSON recarregado dinamicamente em tempo real contendo todos os seletores DOM, IDs de RPC (`YhhmEf`, `eb1hJf`, `ogiZ0b`, `jwpduf`) e nomes de modelos.
+- **`flowapi.py`**: Motor Patchright que controla o Google Chrome isolado na porta `9333` (`~/.flow-studio-profile` ou `C:\flow-mcp-profile`).
+- **`selectors.json`**: Arquivo JSON recarregado dinamicamente em tempo real contendo todos os seletores DOM, IDs de RPC (`YhhmEf`, `eb1hJf`, `Z9cAtf`, `iFxMud`, `ogiZ0b`, `jwpduf`) e nomes de modelos.
 
 ## 3. Protocolo de Auto-Healing (Auto-Reparo quando o Google Flow mudar)
 
@@ -29,7 +29,8 @@ Se qualquer geração falhar ou se o Google Flow atualizar seletores, menus, bot
    - Compare os botões visíveis em `dom_snapshot.buttons` e os RPCs capturados em `recent_network_rpcs` com o que está configurado em `selectors.json`.
 3. **Regras Críticas do Google Flow (Não quebrar!)**:
    - **Anti-reCAPTCHA Block (`PUBLIC_ERROR_UNUSUAL_ACTIVITY`)**: Nunca envie o prompt de geração por `fetch()` direto via JS. Sempre preencha `.ProseMirror` e clique no botão de enviar via Playwright enquanto intercepta a resposta `batchexecute` com `page.expect_response`.
-   - **Modo Invisível Off-Screen**: Nunca use `--headless` nem minimize a janela (`windowState: "minimized"`), pois isso reduz o score do reCAPTCHA Enterprise e pausa a renderização de `<flow-video-tile>`. Use sempre `windowState: "normal"` com `left: -2400, top: 0`.
+   - **Modo Virtual Desktop / Segundo Plano**: Nunca use `--headless`, nunca minimize a janela (`windowState: "minimized"`) e nunca use `screenX` negativo. Mantenha `windowState: "normal"` em `(100, 80)` usando Virtual Desktop secundário (`pyvda`) ou `HWND_BOTTOM`.
+   - **Auto-Switch Agent → Model (Dez/2026)**: Execute `garantir_modo_modelo(page)` para fechar `<flow-agent-panel>` e desligar `<flow-agent-mode-switch>` antes de abrir `Settings trigger`. Na Home, clique na aba `Projects` antes de `New project`.
    - **Limpeza de Ingredientes**: Sempre execute `limpar_barra_prompt(page)` antes de abrir o menu de configurações (`Settings trigger`), pois chips de ingredientes anteriores impedem a troca entre `Image`/`Video` ou `Frames`/`Ingredients`.
    - **Hover em Vídeos**: O elemento `<video src="...">` dentro de `flow-video-tile` é lazy-loaded e só aparece no DOM após `tile.hover(force=True)`.
 4. **Aplique o Reparo Quente (Hot-Fix)**:

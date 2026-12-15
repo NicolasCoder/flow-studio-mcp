@@ -3,6 +3,7 @@
   "espera_minima": 5,
   "espera_maxima": 14,
   "modo_invisivel": true,
+  "modo_janela": "virtual_desktop",
   "criar_novo_projeto": true,
   "modo": "auto",
   "submodo_video": "auto",
