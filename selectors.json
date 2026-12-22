@@ -36,7 +36,9 @@
     "slot_ingredients": "[aria-label=\"Add ingredients to the prompt box\"]:visible",
     "upload_media_btn": ".cdk-overlay-container button:has-text(\"Upload media\"), .cdk-overlay-container button:has-text(\"Upload\"), .cdk-overlay-container [role=\"menuitem\"]:has-text(\"Upload\")",
     "start_generation_btn": "[aria-label=\"Start generation\"]:visible, [aria-label=\"Iniciar geração\"]:visible, button:has(mat-icon:text(\"arrow_forward\")):visible",
-    "image_tile_img": "flow-image-tile img, img[src*=\"flow-content.google/image/\"], img[src*=\"lh3.googleusercontent.com/asb/\"], img[src*=\"flow.google.com/asb/\"]",
+    "command_chip": "flow-direct-command-chip",
+    "remove_command_btn": "button[aria-label=\"Remove command\"]:visible",
+    "image_tile_img": "flow-image-tile img",
     "video_tile": "flow-video-tile",
     "detail_add_to_prompt_btn": ".cdk-overlay-container button.detail-add-to-prompt-btn, .cdk-overlay-container button:has-text(\"Add to prompt\"), .cdk-overlay-container button:has-text(\"Adicionar ao prompt\")"
   },

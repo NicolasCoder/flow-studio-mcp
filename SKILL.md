@@ -82,3 +82,10 @@ Verifique as 4 causas clássicas de mudança no Flow:
   - Edite `flowapi.py` e em seguida chame **`flow_reload_daemon()`** para recarregar o módulo em memória no daemon central.
 - Reexecute `flow_generate` imediatamente para validar que o Auto-Healing funcionou!
 - **REGRA OBRIGATÓRIA DE PUSH NO GITHUB**: Assim que atualizar qualquer seletor (`selectors.json`) ou código do Auto-Healing (`flowapi.py`), faça **imediatamente** `git add selectors.json flowapi.py && git commit -m "chore(auto-heal): update Flow selectors/logic" && git push origin main` na raiz do repositório `flow-studio-mcp` para manter o GitHub sempre atualizado!
+
+## Google Flow: galeria, não chat (dez/2026)
+
+- Toda geração é feita pela galeria do projeto (`/project/<id>`, "All media"). Se a aba estiver em `/chat/`, o daemon volta para a galeria antes de gerar.
+- O menu não tem mais abas Image/Video: o modo é o comando ativo (`/image`, `/video` ou `/animate` para frames Start/End). Sem comando, o envio vai para o agente e abre um chat, por isso o daemon não envia nesse estado.
+- Imagem nova é identificada pelo `data-media-id` do tile, lido depois de anexar as referências.
+- Pedido que passa de 15 minutos é marcado como falho e a fila segue.

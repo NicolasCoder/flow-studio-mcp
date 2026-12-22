@@ -706,7 +706,7 @@ async def criar_projeto(page):
                     if rc_cnt == 0:
                         await page.reload(wait_until="domcontentloaded")
                         await asyncio.sleep(3.0)
-                    await garantir_modo_modelo(page)
+                    await ir_para_galeria(page)
                     return True
             await asyncio.sleep(1)
     except Exception as e:
@@ -761,64 +761,88 @@ def _limpar_nome_opcao_modelo(texto: str) -> str:
     return re.sub(r"\s+", " ", limpo).strip()
 
 
-async def garantir_modo_modelo(page) -> bool:
+async def _exigir_foco_no_editor(page):
+    """Ctrl+A + Backspace fora da caixa de texto seleciona a grade do projeto e manda as midias para a lixeira."""
+    if not await page.evaluate("() => !!document.activeElement?.closest('.ProseMirror')"):
+        raise RuntimeError("Cursor fora da caixa de prompt do Flow: nada foi digitado nem apagado.")
+
+
+async def entrar_modo_animate(page):
+    """UI de dez/2026: os espacos Start/End so existem no comando /animate."""
+    sels = carregar_seletores()["selectors"]
+    remover = page.locator('button[aria-label="Remove command"]:visible').first
+    if await remover.count() > 0:
+        await remover.click()
+        await asyncio.sleep(0.6)
+    await page.locator(sels["prompt_editor"]).first.click()
+    await asyncio.sleep(0.2)
+    await _exigir_foco_no_editor(page)
+    await page.keyboard.type("/")
+    await asyncio.sleep(0.8)
+    await page.locator('button:has-text("/animate"):visible').first.click(timeout=5000)
+    await asyncio.sleep(1.0)
+
+
+def modo_do_item(item) -> str:
+    """Comando de geracao direta que o item exige: image, video ou animate (frames Start/End)."""
+    if str(item.get("tipo") or "video").lower().strip() in ("imagem", "image", "img"):
+        return "image"
+    return "animate" if (item.get("imagem_in") or item.get("imagem_out")) else "video"
+
+
+async def ir_para_galeria(page) -> bool:
+    """Gera sempre pela galeria (All media, /project/<id>): sai de /chat/, /edit/, /tools etc."""
+    m = re.match(r"^(https://flow\.google\.com/project/[^/?#]+)/[^?#]", page.url or "")
+    if not m:
+        return False
+    await page.goto(m.group(1), wait_until="domcontentloaded")
+    await page.locator(".ProseMirror:visible").first.wait_for(timeout=20000)
+    await asyncio.sleep(1.5)
+    return True
+
+
+async def garantir_modo_modelo(page, tipo: str = "video") -> bool:
     """
-    Garante que o projeto no Google Flow (UI Dez/2026) esteja no modo direto 'MODEL'
-    (barra inferior com Settings trigger visivel), fechando o painel lateral <flow-agent-panel>
-    e desligando o switch <flow-agent-mode-switch> caso estejam ativos.
+    Deixa a galeria do projeto com o comando direto certo ativo (/image, /video ou /animate).
+    Desde dez/2026 o menu nao tem abas Image/Video: o modo e o comando. Sem comando, o envio vai
+    para o agente, que abre um chat.
     """
     sels = carregar_seletores()["selectors"]
+    modo = {"imagem": "image", "img": "image"}.get(str(tipo).lower(), str(tipo).lower())
     try:
         await fechar_avisos(page)
+        await ir_para_galeria(page)
 
-        # Fecha banner de creditos apenas se visivel para manter area limpa (opcional/nao-bloqueante)
-        try:
-            credit_btn = page.locator(
-                sels.get(
-                    "credit_banner_dismiss",
-                    'flow-credit-banner button[aria-label="Dismiss credit banner"]',
-                )
-            ).first
-            if await credit_btn.count() > 0 and await credit_btn.is_visible():
-                await credit_btn.click(timeout=2000)
-                await asyncio.sleep(0.25)
-        except Exception:
-            pass
-
-        # 1. Se o painel lateral do Flow Agent estiver aberto, fecha-o primeiro
-        agent_close = page.locator(
-            sels.get(
-                "agent_panel_close",
-                'flow-agent-panel button[aria-label="Close"], flow-agent-panel button:has-text("right_panel_close")',
-            )
-        ).first
-        if await agent_close.count() > 0 and await agent_close.is_visible():
-            await agent_close.click(timeout=3000)
-            await asyncio.sleep(0.8)
-
-        # 2. Se o switch Flow Agent na barra inferior estiver ligado (checked), desliga-o
-        sw = page.locator(
-            sels.get(
-                "agent_mode_switch",
-                'flow-agent-mode-switch button, button[aria-label="Flow Agent"]',
-            )
-        ).first
-        if await sw.count() > 0 and await sw.is_visible():
-            cls = (await sw.get_attribute("class")) or ""
-            aria_chk = (await sw.get_attribute("aria-checked")) or ""
-            if "checked" in cls.split() or aria_chk.lower() == "true":
-                await sw.click(timeout=3000)
-                await asyncio.sleep(1.0)
-
-        # 3. Confirma se Settings trigger ficou visivel
+        chip = page.locator(sels.get("command_chip", "flow-direct-command-chip")).first
         st = page.locator(sels["settings_trigger"]).first
-        for _ in range(10):
-            if await st.count() > 0 and await st.is_visible():
+        if await chip.count() > 0:
+            if modo in (await chip.inner_text()).lower() and await st.count() > 0:
+                return True
+            await page.locator(sels.get("remove_command_btn", 'button[aria-label="Remove command"]:visible')).first.click(timeout=3000)
+            await asyncio.sleep(0.6)
+
+        ed = page.locator(sels["prompt_editor"]).first
+        await ed.click(timeout=5000)
+        await asyncio.sleep(0.2)
+        await _exigir_foco_no_editor(page)
+        await page.keyboard.press("Control+a")
+        await page.keyboard.press("Backspace")
+        await page.keyboard.type("/")
+        await asyncio.sleep(0.8)
+        await page.locator(f'button:has-text("/{modo}"):visible').first.click(timeout=5000)
+
+        for _ in range(12):
+            if await chip.count() > 0 and await st.count() > 0:
                 return True
             await asyncio.sleep(0.25)
     except Exception as e:
-        print(f"[!] Aviso ao garantir modo MODEL no Flow: {e}")
+        print(f"[!] Aviso ao garantir o comando /{modo} no Flow: {e}")
     return False
+
+
+async def exigir_modo(page, item):
+    if not await garantir_modo_modelo(page, tipo=modo_do_item(item)):
+        raise ErroUIFluxo(f"Nao gerei: o Flow nao ativou o comando /{modo_do_item(item)} na galeria.")
 
 
 async def _selecionar_proporcao_no_menu(page, proporcao: str, sels: dict):
@@ -898,10 +922,11 @@ async def configurar_geracao(page, item, config):
         submodo = "ingredients"
 
     try:
-        await garantir_modo_modelo(page)
+        await garantir_modo_modelo(page, tipo=modo_do_item(item))
         await page.keyboard.press("Escape")
         await asyncio.sleep(0.3)
         await limpar_barra_prompt(page)
+        await garantir_modo_modelo(page, tipo=modo_do_item(item))
         btn = page.locator(sels["settings_trigger"]).first
         if await btn.count() == 0:
             return
@@ -1309,12 +1334,22 @@ async def aplicar_frames_e_ingredientes(page, item):
     tem_anexos = bool(item.get("imagem_in") or item.get("imagem_out") or item.get("ingredientes"))
     if tem_anexos:
         await limpar_barra_prompt(page)
+    await exigir_modo(page, item)
 
-    if item.get("imagem_in"):
-        await anexar_midia_no_slot(page, sels["slot_start_frame"], item["imagem_in"], "Frame IN (Start)")
+    # Anexo que falha nao pode virar geracao so por texto (sai outro personagem): aborta antes de gerar.
+    frames = [("imagem_in", "slot_start_frame", "Frame IN (Start)"), ("imagem_out", "slot_end_frame", "Frame OUT (End)")]
+    frames = [f for f in frames if item.get(f[0])]
+    if frames and await page.locator(sels[frames[0][1]]).count() == 0:
+        try:
+            await entrar_modo_animate(page)
+        except Exception as e:
+            raise RuntimeError(f"Nao gerei: nao abri o modo /animate do Flow ({type(e).__name__}).") from None
 
-    if item.get("imagem_out"):
-        await anexar_midia_no_slot(page, sels["slot_end_frame"], item["imagem_out"], "Frame OUT (End)")
+    for campo, slot, nome in frames:
+        ok = await anexar_midia_no_slot(page, sels[slot], item[campo], nome)
+        if not ok or await page.locator(sels[slot]).count() > 0:
+            await checar_termo_de_direitos(page)
+            raise RuntimeError(f"Nao gerei: o Flow nao anexou o {nome}.")
 
     if item.get("swap_frames"):
         swap_btn = page.locator(sels["swap_frames_btn"]).first
@@ -1323,7 +1358,9 @@ async def aplicar_frames_e_ingredientes(page, item):
             await asyncio.sleep(0.4)
 
     for ing in item.get("ingredientes") or []:
-        await anexar_midia_no_slot(page, sels["slot_ingredients"], ing, "Ingrediente")
+        if not await anexar_midia_no_slot(page, sels["slot_ingredients"], ing, "Ingrediente"):
+            await checar_termo_de_direitos(page)
+            raise RuntimeError("Nao gerei: o Flow nao anexou um dos ingredientes.")
 
     if tem_anexos:
         await checar_termo_de_direitos(page)
@@ -1406,7 +1443,7 @@ async def garantir_modelo_video(page, item):
             for _ in range(2):  # fecha lista e menu que tenham ficado abertos
                 await page.keyboard.press("Escape")
                 await asyncio.sleep(0.3)
-            await garantir_modo_modelo(page)
+            await garantir_modo_modelo(page, tipo=modo_do_item(item))
             await page.locator(sels["settings_trigger"]).first.click(timeout=5000)
             await asyncio.sleep(0.8)
             aba = page.locator(sels["tab_video"]).first
@@ -1448,7 +1485,7 @@ async def gerar_video(page, item, params):
     project_id = params.get("projectId", "")
     prompt = item.get("prompt", "")
     try:
-        await garantir_modo_modelo(page)
+        await garantir_modo_modelo(page, tipo=modo_do_item(item))
 
         alerta_previo = await detectar_alerta_fluxo(page)
         if alerta_previo and alerta_previo.get("tipo") == "unusual_activity" and hasattr(page, "goto"):
@@ -1573,6 +1610,7 @@ async def _digitar_prompt_humanizado(page, editor, prompt: str):
     except Exception:
         pass
     await editor.click()
+    await _exigir_foco_no_editor(page)
     await page.keyboard.press("Control+A")
     await page.keyboard.press("Backspace")
     await asyncio.sleep(random.uniform(0.18, 0.35))
@@ -1618,25 +1656,14 @@ async def gerar_imagem(page, item, params):
     img_tile_sel = sels["image_tile_img"]
     prompt = item.get("prompt", "")
     try:
-        await garantir_modo_modelo(page)
+        await garantir_modo_modelo(page, tipo=modo_do_item(item))
         if await page.locator('iframe[src*="recaptcha/enterprise/anchor"]').count() == 0:
             await page.reload(wait_until="domcontentloaded")
             await asyncio.sleep(3.2)
-            await garantir_modo_modelo(page)
+            await garantir_modo_modelo(page, tipo=modo_do_item(item))
             await configurar_geracao(page, item, carregar_config())
 
         for attempt in range(2):
-            srcs_antes = set(
-                await page.evaluate(
-                    """(sel) => {
-                return Array.from(document.querySelectorAll(sel))
-                    .map(img => img.src)
-                    .filter(Boolean);
-            }""",
-                    img_tile_sel,
-                )
-            )
-
             await aplicar_frames_e_ingredientes(page, item)
             await preparar_janela_para_disparo(page)
 
@@ -1651,6 +1678,12 @@ async def gerar_imagem(page, item, params):
                     await asyncio.sleep(0.12)
             except Exception:
                 pass
+
+            listar_tiles = """(sel) => Array.from(document.querySelectorAll(sel)).map(img => ({
+                src: img.src || '', id: img.getAttribute('data-media-id') || ''
+            })).filter(x => x.src && x.id)"""
+            # Lido DEPOIS de anexar: a foto de referencia enviada tambem vira um tile na galeria.
+            ids_antes = {t["id"] for t in await page.evaluate(listar_tiles, img_tile_sel)}
 
             def is_img_gen_rpc(r):
                 return any(f"rpcids={rpc}" in r.url for rpc in img_rpcs)
@@ -1682,31 +1715,24 @@ async def gerar_imagem(page, item, params):
 
             novo_src = None
             dom_id = None
-            for _ in range(45):
+            for tick in range(90):
                 await asyncio.sleep(1)
-                infos = await page.evaluate(
-                    """(sel) => {
-                    return Array.from(document.querySelectorAll(sel)).map(img => ({
-                        src: img.src || '',
-                        id: img.getAttribute('data-media-id') || ''
-                    })).filter(x => x.src && !x.src.includes('perlin.png') && !x.src.includes('ssl.gstatic.com') && !x.src.includes('/ogw/'));
-                }""",
-                    img_tile_sel,
-                )
-                for info in infos:
-                    if info["src"] not in srcs_antes:
-                        novo_src = info["src"]
-                        dom_id = info["id"]
-                        break
-                if novo_src:
+                tiles = await page.evaluate(listar_tiles, img_tile_sel)
+                achado = next((t for t in tiles if t["id"] == media_id and t["id"] not in ids_antes), None)
+                # Se o ID da resposta nao aparecer em 20 s, vale o primeiro tile novo.
+                if not achado and tick >= 20:
+                    achado = next((t for t in tiles if t["id"] not in ids_antes), None)
+                if achado:
+                    novo_src, dom_id = achado["src"], achado["id"]
                     break
 
-            final_id = dom_id or media_id or (f"img_{random.randint(100000, 999999)}" if novo_src else None)
-            if final_id and novo_src:
-                URLS_IMAGEM_POR_ID[final_id] = novo_src
-            return final_id
+            if not novo_src:
+                return None
+            URLS_IMAGEM_POR_ID[dom_id] = novo_src
+            print(f"    [img] id_rpc={media_id} id_tile={dom_id}")
+            return dom_id
         return None
-    except TermoPendente:
+    except (TermoPendente, ErroUIFluxo):
         raise
     except Exception as e:
         print(f"[X] Erro ao disparar geracao de imagem: {e}")
@@ -2210,9 +2236,8 @@ async def _batch_aware_process_single_job(daemon_self, job: dict):
                         bj.get("resolucao"),
                         bj.get("quantidade"),
                     )
-                    if assinatura != daemon_self.last_config_signature:
-                        await configurar_geracao(page, bj, daemon_self.config_padrao)
-                        daemon_self.last_config_signature = assinatura
+                    await configurar_geracao(page, bj, daemon_self.config_padrao)
+                    daemon_self.last_config_signature = assinatura
 
                     params = await obter_parametros_pagina(page)
                     media_id = await gerar_video(page, bj, params)

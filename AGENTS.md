@@ -25,3 +25,9 @@ Se uma geração falhar por mudança na interface ou API interna do Google Flow:
 3. Atualize o seletor ou RPC ID correspondente em `selectors.json` usando a tool `flow_update_selectors` (ou edite `flowapi.py` e chame `flow_reload_daemon`).
 4. Respeite sempre a arquitetura híbrida anti-reCAPTCHA: preenchimento de `.ProseMirror` + clique real no botão de envio + interceptação da resposta com `page.expect_response`, mantendo a janela do Chrome com `windowState: "normal"` em `(100, 80)` (Virtual Desktop / segundo plano) e garantindo modo `MODEL` via `garantir_modo_modelo(page)`.
 
+## Google Flow: galeria, não chat (dez/2026)
+
+- Toda geração é feita pela galeria do projeto (`/project/<id>`, "All media"). Se a aba estiver em `/chat/`, o daemon volta para a galeria antes de gerar.
+- O menu não tem mais abas Image/Video: o modo é o comando ativo (`/image`, `/video` ou `/animate` para frames Start/End). Sem comando, o envio vai para o agente e abre um chat, por isso o daemon não envia nesse estado.
+- Imagem nova é identificada pelo `data-media-id` do tile, lido depois de anexar as referências.
+- Pedido que passa de 15 minutos é marcado como falho e a fila segue.

@@ -115,6 +115,9 @@ def db_list_recent_jobs(limit=50):
     return rows
 
 
+JOB_TIMEOUT_S = 900
+
+
 class FlowCentralDaemon:
     """
     Daemon centralizado de fila unica com Telemetria de Auto-Healing.
@@ -316,9 +319,8 @@ class FlowCentralDaemon:
                     job.get("resolucao"),
                     job.get("quantidade"),
                 )
-                if assinatura != self.last_config_signature:
-                    await flowapi.configurar_geracao(page, job, self.config_padrao)
-                    self.last_config_signature = assinatura
+                await flowapi.configurar_geracao(page, job, self.config_padrao)
+                self.last_config_signature = assinatura
 
                 params = await flowapi.obter_parametros_pagina(page)
                 if tipo == "imagem":
@@ -398,8 +400,26 @@ class FlowCentralDaemon:
             _, _, job_id = await self.queue.get()
             job = self.jobs.get(job_id)
             if job and job.get("status") == "queued":
-                await self.process_single_job(job)
+                try:
+                    await asyncio.wait_for(self.process_single_job(job), timeout=JOB_TIMEOUT_S)
+                except asyncio.TimeoutError:
+                    self._encerrar_travados(f"Travou: passou de {JOB_TIMEOUT_S // 60} min no Flow.")
+                except Exception as e:
+                    self._encerrar_travados(f"Erro inesperado na fila: {e}")
             self.queue.task_done()
+
+    def _encerrar_travados(self, motivo: str):
+        """Sem isto, um comando preso no Chrome segura a fila inteira ate alguem reiniciar o daemon."""
+        for j in self.jobs.values():
+            if j.get("status") in ("running", "rendering", "downloading"):
+                j["status"] = "failed"
+                j["error"] = motivo
+                db_save_job(j)
+                ev = self.job_events.get(j["job_id"])
+                if ev:
+                    ev.set()
+        self.active_job_id = None
+        self.page = None  # forca pegar a aba de novo no proximo pedido
 
     def _rebuild_queue(self):
         """Reconstroi a PriorityQueue in-place para nao orfanar o await self.queue.get() do worker_loop."""
@@ -550,7 +570,8 @@ async def handle_enqueue(request: web.Request):
         created_jobs = [daemon.enqueue_job(it) for it in items]
         if wait:
             events = [daemon.job_events[j["job_id"]].wait() for j in created_jobs]
-            await asyncio.wait_for(asyncio.gather(*events), timeout=timeout)
+            # asyncio.wait nao cancela nem levanta no estouro: devolve o status atual do pedido
+            await asyncio.wait([asyncio.ensure_future(e) for e in events], timeout=timeout)
             created_jobs = [daemon.jobs[j["job_id"]] for j in created_jobs]
         return web.json_response({"ok": True, "jobs": created_jobs})
 
@@ -559,7 +580,7 @@ async def handle_enqueue(request: web.Request):
     if wait:
         ev = daemon.job_events.get(job_id)
         if ev:
-            await asyncio.wait_for(ev.wait(), timeout=timeout)
+            await asyncio.wait([asyncio.ensure_future(ev.wait())], timeout=timeout)
         job = daemon.jobs[job_id]
 
     return web.json_response({
@@ -578,7 +599,7 @@ async def handle_job_status(request: web.Request):
     if wait and job["status"] in ("queued", "running", "rendering", "downloading"):
         ev = daemon.job_events.get(job_id)
         if ev:
-            await asyncio.wait_for(ev.wait(), timeout=600)
+            await asyncio.wait([asyncio.ensure_future(ev.wait())], timeout=600)
         job = daemon.jobs.get(job_id)
 
     return web.json_response({"ok": True, "job": job})

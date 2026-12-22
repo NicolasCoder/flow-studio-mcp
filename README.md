@@ -143,3 +143,10 @@ flow-studio-mcp/
         └── flow-studio/
             └── SKILL.md       # Skill oficial para o Google Antigravity
 ```
+
+## Google Flow: galeria, não chat (dez/2026)
+
+- Toda geração é feita pela galeria do projeto (`/project/<id>`, "All media"). Se a aba estiver em `/chat/`, o daemon volta para a galeria antes de gerar.
+- O menu não tem mais abas Image/Video: o modo é o comando ativo (`/image`, `/video` ou `/animate` para frames Start/End). Sem comando, o envio vai para o agente e abre um chat, por isso o daemon não envia nesse estado.
+- Imagem nova é identificada pelo `data-media-id` do tile, lido depois de anexar as referências.
+- Pedido que passa de 15 minutos é marcado como falho e a fila segue.
